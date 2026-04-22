@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isCoach() {
+      return isSignedIn() && userRole() == "coach";
+    }
+
+    function isParent() {
+      return isSignedIn() && userRole() == "parent";
+    }
+
+    function isPlayer() {
+      return isSignedIn() && userRole() == "player";
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isCoach());
+      allow create: if isSignedIn() && request.auth.uid == uid;
+      allow update: if isSignedIn() && (request.auth.uid == uid || isCoach());
+    }
+
+    match /players/{playerId} {
+      allow read: if isSignedIn();
+      allow write: if isCoach();
+    }
+
+    match /attendance/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isCoach();
+    }
+
+    match /stats/{statId} {
+      allow read: if isSignedIn();
+      allow write: if isCoach();
+    }
+
+    match /videoAnalyses/{analysisId} {
+      allow read: if isSignedIn();
+      allow write: if isCoach();
+    }
+  }
+}
